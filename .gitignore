@@ -1,0 +1,12 @@
+# raw downloads, rebuilt by the scripts in build/
+data/
+neu/
+ah/
+icons/
+wiki/
+fav/
+build/ids*.txt
+build/dl*.tsv
+node_modules/
+.DS_Store
+Thumbs.db
