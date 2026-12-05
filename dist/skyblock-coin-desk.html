@@ -192,18 +192,21 @@ tbody tr:last-child td{border-bottom:0}
 .slot .cnt.goal{color:#FFFF55;background:rgba(0,0,0,.62);padding:1px 2px 2px;border-radius:2px;text-shadow:none;right:1px;bottom:1px}
 .slot .bar5{position:absolute;left:3px;right:3px;bottom:2px;height:3px}
 .slot.empty{cursor:default}
-.mctip{background:rgba(16,0,16,.96);color:#FFFFFF;border:2px solid #3B0F7A;outline:2px solid #100010;border-radius:3px;padding:10px 12px;font-family:"Pixelify Sans","Courier New",monospace;font-size:15px;line-height:1.35;display:flex;flex-direction:column;gap:6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);min-width:0}
-.mctip .tn{font-size:18px;font-weight:600}
-.mctip .tg{color:#AAAAAA}
+.mctip{background:rgba(16,0,16,.96);color:#FFFFFF;border:2px solid #3B0F7A;outline:2px solid #100010;border-radius:3px;padding:12px 14px;font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;font-size:14.5px;line-height:1.5;display:flex;flex-direction:column;gap:7px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);min-width:0}
+/* only the item name keeps the Minecraft pixel look; everything else in the tooltip is set for reading */
+.mctip .tn{font-family:"Pixelify Sans","Courier New",monospace;font-size:20px;font-weight:600;line-height:1.2}
+.mctip .tg{color:#C9C9C9}
+.mctip b,.mctip .tw{color:#FFFFFF}
 .mctip .tw{color:#FFFFFF}
 .mctip .tgood{color:#55FF55}
 .mctip .tbad{color:#FF5555}
 .mctip .tgold{color:#FFAA00}
-.mctip .tr{font-weight:600;letter-spacing:.04em}
-.mctip .ingr{color:#AAAAAA;margin:0}
+.mctip .tr{font-family:"Pixelify Sans","Courier New",monospace;font-size:15px;font-weight:600;letter-spacing:.04em}
+.mctip .ingr{color:#C9C9C9;margin:0;font-size:14px;line-height:1.5}
 .mctip .ingr span{color:#FFFFFF}
 .mctip a{color:#55FFFF}
-.mctip hr{border:0;border-top:1px solid #3B0F7A;margin:2px 0;width:100%}
+.mctip hr{border:0;border-top:1px solid #4A1F8F;margin:4px 0;width:100%}
+.mctip .pinhint{font-size:13px;color:#A8A8A8}
 .cgrid{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#C6C6C6;border:2px solid;border-color:#FFFFFF #555555 #555555 #FFFFFF;padding:8px;align-self:flex-start;max-width:100%}
 .cgrid .g3{display:grid;grid-template-columns:repeat(3,38px)}
 .cgrid .gf{display:flex;flex-wrap:wrap;max-width:190px}
@@ -248,7 +251,10 @@ tbody tr:last-child td{border-bottom:0}
 .mctip .tpurple{color:#D58BFF}
 .slot.tslot .cnt.shmax{color:#55FF55}
 .slot.tslot .cnt.shzero{color:#9A9A9A}
-.shr{font-weight:600}
+.shr{font-weight:600;background:#1C1C1C;padding:1px 6px;border-radius:2px}
+.mctip .maxbox{background:#2A1050;border:1px solid #6B3FB0;border-radius:4px;padding:8px 10px;color:#E6DDF5}
+.mctip .maxbox .maxbig{font-size:22px;font-weight:700;color:#FFE84A;line-height:1.25}
+.mctip .maxbox.done .maxbig{color:#55FF55;font-size:17px}
 .shset{display:flex;align-items:center;gap:6px}
 .shset button{font:600 14px/1 "IBM Plex Mono",monospace;min-width:30px;height:26px;background:#3B0F7A;color:#FFFFFF;border:1px solid #7A4BC0;border-radius:3px;cursor:pointer}
 .shset button:hover{background:#55168C}
@@ -1355,14 +1361,17 @@ function renderShards(){
   const hunt=st&&st.skillsApi?Math.floor(st.skills.HUNTING||0):null;
   const all=shardState(who);
   const maxed=all.filter(x=>x.lvl>=10).length, started=all.filter(x=>x.lvl>0).length;
-  $("#shSummary").innerHTML=`<span>Hunting <b>${hunt??"?"}</b></span><span><b>${started}</b>/${all.length} angefangen</span><span><b>${maxed}</b> auf Level 10</span><span>${!entry?"Profil laden":sd?`Stand aus dem Profil`:`Hypixel liefert keinen Shard-Stand: Level im Tooltip selbst setzen`}</span>`;
+  const sumInfo=()=>{let n=0,c=0,unpriced=0;for(const x of rows){if(x.lvl>=10)continue;const need=shardNeedTotal(x.s.r,x.lvl);n+=need;const r=bzRow(x.s.id);if(r&&r.so>0)c+=r.so*need;else unpriced++}return {n,c,unpriced}};
+  $("#shSummary").innerHTML=`<span>Hunting <b>${hunt??"?"}</b></span><span><b>${started}</b>/${all.length} angefangen</span><span><b>${maxed}</b> auf Level 10</span><span>${!entry?"Profil laden":sd?`Stand aus dem Profil`:`Hypixel liefert keinen Shard-Stand: Level im Tooltip selbst setzen`}</span><span id="shSum"></span><span>gelbe Zahl im Slot = Shards bis Level 10</span>`;
   let rows=all.filter(x=>(show==="miss"?x.lvl<10:show==="max"?x.lvl>=10:show==="none"?x.lvl===0:true)&&(al==="all"||x.s.al===al)&&(isl==="all"||(isl==="@fusion"?x.s.only==="fusion":isl==="@other"?x.s.only==="other":(x.s.isl||[]).includes(isl)))&&(!q||x.s.n.toLowerCase().includes(q)||x.s.ab.toLowerCase().includes(q)));
   shCells=rows; pinned.shard=null; shown.shard=null;
+  {const si=sumInfo();$("#shSum").innerHTML=si.n?`Alle angezeigten auf 10: <b>${si.n.toLocaleString("de-DE")}</b> Shards · ca. <b>${fmt(si.c)}</b> Coins${si.unpriced?` (+${si.unpriced} ohne Bazaar-Preis)`:""}`:""}
   const RARS=["COMMON","UNCOMMON","RARE","EPIC","LEGENDARY"];
   const groups=RARS.map(r=>({r,items:rows.map((x,j)=>({x,j})).filter(o=>o.x.s.r===r)})).filter(g=>g.items.length);
   const req=S.st.shards.req;
   $("#shGui").innerHTML=`<div class="mcgui"><div class="gtitle">Hunting Shards · ${esc(S.players[who].name)}</div>${groups.map(g=>`<div class="gsub"><span class="r-${g.r} shr">${g.r}</span> · ${g.items.length} · ab Hunting ${req[g.r]}</div><div class="slots">${g.items.map(o=>{const x=o.x;const locked=hunt!=null&&hunt<req[x.s.r];
-      const lab=x.lvl>=10?`<span class="cnt shmax">MAX</span>`:x.lvl>0?`<span class="cnt">L${x.lvl}</span>`:`<span class="cnt shzero">–</span>`;
+      // bottom strip: shards still needed for level 10; top-left: current level
+      const lab=x.lvl>=10?`<span class="cnt shmax">MAX</span>`:`<span class="cnt goal">${shardNeedTotal(x.s.r,x.lvl)}</span>${x.lvl>0?`<span class="sn">L${x.lvl}</span>`:""}`;
       return `<button type="button" class="slot tslot${locked?" locked":""}" data-slot="shard" data-idx="${o.j}" aria-label="${esc(x.s.n)}">${icon(x.s.id,32)}${lab}</button>`}).join("")}</div>`).join("")||`<div class="gsub">Nichts gefunden</div>`}</div>`;
 }
 function shardTip(x){
@@ -1374,10 +1383,11 @@ function shardTip(x){
     <div><span class="tg">Attribut: </span><span class="tw">${esc(s.ab)}</span></div>
     ${s.eff?`<div class="tw">${esc(s.eff)}</div>`:""}
     <div class="tg">${esc([s.al,s.fam.join(", ")].filter(Boolean).join(" · "))}</div><hr>
+    ${x.lvl<10?`<div class="maxbox"><div>Bis Level 10 fehlen noch</div><div class="maxbig">${toMax} Shards</div>${price!=null?`<div>ca. <b>${fmt(price*toMax)}</b> Coins über die Bazaar</div>`:`<div>nicht auf der Bazaar, selbst farmen</div>`}</div>`:`<div class="maxbox done"><div class="maxbig">Level 10 erreicht</div></div>`}
     <div><span class="tg">Level: </span><span class="${x.lvl>=10?"tgood":"tw"}">${x.lvl} / 10</span>${x.src==="hand"?` <span class="tg">(von Hand)</span>`:""}</div>
     ${x.box!=null?`<div><span class="tg">In der Hunting Box: </span><span class="tw">${x.box}</span></div>`:""}
-    ${x.lvl<10?`<div><span class="tg">Bis Level ${x.lvl+1}: </span><span class="tgold">${toNext} Shards</span> <span class="tg">· bis 10: ${toMax}</span></div>`:""}
-    ${price!=null?`<div><span class="tg">Bazaar: </span><span class="tgold">${fmt(price)}</span><span class="tg"> pro Shard${x.lvl<10?` · bis 10: ${fmt(price*toMax)}`:""}</span></div>`:`<div class="tg">Nicht auf der Bazaar</div>`}
+    ${x.lvl<10?`<div><span class="tg">Bis Level ${x.lvl+1}: </span><span class="tgold">${toNext} Shards</span></div>`:""}
+    ${price!=null?`<div><span class="tg">Bazaar: </span><span class="tgold">${fmt(price)}</span><span class="tg"> pro Shard</span></div>`:""}
     <div class="${hunt!=null&&hunt<need?"tbad":"tg"}">Syphonen ab Hunting ${need}${hunt!=null?` (du: ${hunt})`:""}</div>
     <div class="shset"><span class="tg">Level setzen:</span><button type="button" data-shlvl="-1">−</button><button type="button" data-shlvl="1">+</button><button type="button" data-shlvl="reset">API</button></div>
     <hr><div class="tw">Wo finden</div>
