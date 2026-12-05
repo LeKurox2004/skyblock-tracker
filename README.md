@@ -55,6 +55,8 @@ node build/trees.js <neu>/constants site/static.json  # HotM/HotF-Perks
 node build/build-gear.js <neu> data site/static.json build/ids2.txt
 node build/build-museum.js <neu> data site/static.json build/ids3.txt
 node build/build-shards.js <neu> wiki/shards site/static.json
+node build/fetch-pages.js <liste.json> wiki/mobs      # Wiki-Seiten (Mobs, Zonen, NPCs) langsam laden
+node build/shard-islands.js wiki site/static.json     # Insel pro Shard (Shard → Mob/NPC → Zone → Insel)
 python build/atlas.py icons build/ids-all.txt site/icons.png site/icons.json
 node build/local.js site dist/skyblock-coin-desk.html # Einzeldatei
 ```

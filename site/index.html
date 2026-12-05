@@ -346,6 +346,7 @@ tbody tr:last-child td{border-bottom:0}
       <div class="ctl"><label for="shWho">Shards von</label><select id="shWho"><option value="0">LeKurox2004</option><option value="1">TimeskateHD</option></select></div>
       <div class="ctl"><label for="shShow">Zeigen</label><select id="shShow"><option value="miss" selected>noch nicht Level 10</option><option value="none">noch gar nicht</option><option value="max">schon Level 10</option><option value="all">alle</option></select></div>
       <div class="ctl"><label for="shAl">Kategorie</label><select id="shAl"><option value="all" selected>Alle</option><option value="Forest">Forest</option><option value="Water">Water</option><option value="Combat">Combat</option></select></div>
+      <div class="ctl"><label for="shIsl">Insel</label><select id="shIsl"><option value="all" selected>Alle Inseln</option></select></div>
       <div class="ctl"><label for="shSearch">Suche</label><input id="shSearch" type="search" placeholder="Shard oder Attribut"></div>
     </div>
     <div id="shSummary" class="legend"></div>
@@ -1341,13 +1342,20 @@ function shardState(who){
 }
 function renderShards(){
   if(!S.st||!S.st.shards||!S.bz)return;
+  const islSel=$("#shIsl");
+  if(islSel.options.length<2){
+    const cnt={};S.st.shards.list.forEach(s=>(s.isl||[]).forEach(x=>cnt[x]=(cnt[x]||0)+1));
+    const fus=S.st.shards.list.filter(s=>s.only==="fusion").length, oth=S.st.shards.list.filter(s=>s.only==="other").length;
+    islSel.innerHTML=`<option value="all">Alle Inseln</option>`+Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<option value="${esc(k)}">${esc(k)} (${v})</option>`).join("")+`<option value="@fusion">Nur über Fusion (${fus})</option><option value="@other">Sonstiges (${oth})</option>`;
+  }
+  const isl=islSel.value;
   const who=+$("#shWho").value, show=$("#shShow").value, al=$("#shAl").value, q=$("#shSearch").value.trim().toLowerCase();
   const st=curStats(who), entry=curEntry(who), sd=entry&&entry.shardData;
   const hunt=st&&st.skillsApi?Math.floor(st.skills.HUNTING||0):null;
   const all=shardState(who);
   const maxed=all.filter(x=>x.lvl>=10).length, started=all.filter(x=>x.lvl>0).length;
   $("#shSummary").innerHTML=`<span>Hunting <b>${hunt??"?"}</b></span><span><b>${started}</b>/${all.length} angefangen</span><span><b>${maxed}</b> auf Level 10</span><span>${!entry?"Profil laden":sd?`Stand aus dem Profil`:`Hypixel liefert keinen Shard-Stand: Level im Tooltip selbst setzen`}</span>`;
-  let rows=all.filter(x=>(show==="miss"?x.lvl<10:show==="max"?x.lvl>=10:show==="none"?x.lvl===0:true)&&(al==="all"||x.s.al===al)&&(!q||x.s.n.toLowerCase().includes(q)||x.s.ab.toLowerCase().includes(q)));
+  let rows=all.filter(x=>(show==="miss"?x.lvl<10:show==="max"?x.lvl>=10:show==="none"?x.lvl===0:true)&&(al==="all"||x.s.al===al)&&(isl==="all"||(isl==="@fusion"?x.s.only==="fusion":isl==="@other"?x.s.only==="other":(x.s.isl||[]).includes(isl)))&&(!q||x.s.n.toLowerCase().includes(q)||x.s.ab.toLowerCase().includes(q)));
   shCells=rows; pinned.shard=null; shown.shard=null;
   const RARS=["COMMON","UNCOMMON","RARE","EPIC","LEGENDARY"];
   const groups=RARS.map(r=>({r,items:rows.map((x,j)=>({x,j})).filter(o=>o.x.s.r===r)})).filter(g=>g.items.length);
@@ -1371,7 +1379,8 @@ function shardTip(x){
     ${price!=null?`<div><span class="tg">Bazaar: </span><span class="tgold">${fmt(price)}</span><span class="tg"> pro Shard${x.lvl<10?` · bis 10: ${fmt(price*toMax)}`:""}</span></div>`:`<div class="tg">Nicht auf der Bazaar</div>`}
     <div class="${hunt!=null&&hunt<need?"tbad":"tg"}">Syphonen ab Hunting ${need}${hunt!=null?` (du: ${hunt})`:""}</div>
     <div class="shset"><span class="tg">Level setzen:</span><button type="button" data-shlvl="-1">−</button><button type="button" data-shlvl="1">+</button><button type="button" data-shlvl="reset">API</button></div>
-    <hr><div class="tw">Wo finden</div>${s.src.map(o=>`<div class="ingr">${o.m?`<span class="tgold">${esc(o.m)}:</span> `:""}<span>${esc(o.t)}</span></div>`).join("")}
+    <hr><div class="tw">Wo finden</div>
+    <div><span class="tg">Insel: </span><span class="tgold">${s.isl&&s.isl.length?esc(s.isl.join(", ")):s.only==="fusion"?"nur über Fusion":"siehe unten"}</span></div>${s.src.map(o=>`<div class="ingr">${o.m?`<span class="tgold">${esc(o.m)}:</span> `:""}<span>${esc(o.t)}</span></div>`).join("")}
     ${wikiLine(s)}`;
 }
 
@@ -1499,7 +1508,7 @@ document.addEventListener("change",e=>{
   const cb=e.target.dataset&&e.target.dataset.cbank;
   if(cb!=null){const v=parseCoins(e.target.value);if(e.target.value.trim()==="")delete S.manualBank[cb];else if(isFinite(v))S.manualBank[cb]=v;save();syncBudgets(true);renderAll();return}
   const pr=e.target.dataset&&e.target.dataset.prof; if(pr!=null){const pl=S.players[+pr];pl.sel=+e.target.value;syncBudgets();renderAll();if(!S.liveBlocked)loadMuseum(pl,pl.key||S.players.find(q=>q.key)?.key);return}
-  if(["shWho","shShow","shAl"].includes(e.target.id)){renderShards();$("#shTip").innerHTML=`<span class="tg">Klick auf einen Shard für Level, Fundort und Preis.</span>`;return}
+  if(["shWho","shShow","shAl","shIsl"].includes(e.target.id)){renderShards();$("#shTip").innerHTML=`<span class="tg">Klick auf einen Shard für Level, Fundort und Preis.</span>`;return}
   if(["muWho","muCat","muShow","muMax"].includes(e.target.id)){renderMuseum();$("#muTip").innerHTML=`<span class="tg">Klick auf ein Item für Details.</span>`;return}
   if(e.target.id==="gGoal"||e.target.id==="gWho"){pinned.gear=null;renderGear();$("#gearTip").innerHTML=`<span class="tg">Klick auf ein Item, um Rezept und Details zu sehen.</span>`;return}
   if(["aWho","aShow","aMax"].includes(e.target.id)){pinned.acc=null;renderAcc();$("#accTip").innerHTML=`<span class="tg">Klick auf ein Accessory, um Rezept und Details zu sehen.</span>`;return}
