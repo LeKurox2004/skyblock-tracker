@@ -513,7 +513,7 @@ function statsFromProfile(pr,uuid){
     bankPersonal:typeof (m.profile||{}).bank_account==="number"?m.profile.bank_account:null,
     pid:pr.profile_id, members:Object.keys(pr.members||{}),
     // co-op bank from the API, else what the players typed in themselves
-    get bankCoopEff(){return this.bankCoop!=null?this.bankCoop:(S.manualBank[this.pid]!=null?S.manualBank[this.pid]:null)},
+    get bankCoopEff(){return this.bankCoop},
     get bank(){const c=this.bankCoopEff;if(c==null&&this.bankPersonal==null)return null;return (c||0)+(this.bankPersonal||0)},
     sb:((m.leveling||{}).experience||0)/100, skills, skillsApi, coll, collApi, slayer,
     cata:lvlFrac(CATA_XP,cataXp), hotm, hotmApi:hotmXp>0, hotf,
@@ -539,7 +539,7 @@ async function loadPlayer(i){
     if(res.status===429)throw new Error("Zu viele Anfragen, kurz warten");
     ingestProfiles(p,j); p.msg="Geladen";p.msgType="ok"; loadMuseum(p,key);
   }catch(e){
-    if(e instanceof TypeError){S.liveBlocked=true;$("#modeNotice").hidden=false;p.msg="Live-Abruf hier gesperrt. Profil-JSON unten einfügen.";p.msgType="err";p.openPaste=true}
+    if(e instanceof TypeError){S.liveBlocked=true;$("#modeNotice").hidden=false;p.msg="Live-Abruf ist hier gesperrt. Öffne die lokale Datei skyblock-coin-desk.html im Browser.";p.msgType="err";p.openPaste=true}
     else{p.msg=e.message;p.msgType="err"}
   }
   p.busy=false; renderAll();
@@ -555,8 +555,8 @@ function renderPlayers(){
     const stats=st?`<div class="stats">
         ${stat("Purse",fmt(st.purse))}${stat("Bank",st.bank==null?"API aus":fmt(st.bank))}${stat("SB Level",Math.floor(st.sb))}${stat("Skill Ø",st.skillsApi?skillAvg(st).toFixed(1):"API aus")}
         ${stat("Farming",lv(st,"FARMING"))}${stat("Mining",lv(st,"MINING"))}${stat("Combat",lv(st,"COMBAT"))}${stat("Foraging",lv(st,"FORAGING"))}
-        ${stat("Catacombs",st.cata.toFixed(1))}${stat("HotM / HotF",(st.hotmApi?st.hotm:"–")+" / "+(st.hotf!=null?st.hotf:"–"))}${stat("Slayer",slayerShort(st))}${stat("Collections",st.collApi?"an":"API aus")}
-      </div>${bankNote(st,i)}`:`<div class="empty">Noch kein Profil geladen. API-Key eintragen und „Profil laden“ drücken. Bis dahin zeigen die Reiter alle Rezepte und Methoden ohne Abgleich.</div>`;
+        ${stat("Catacombs",st.cata.toFixed(1))}${stat("HotM / HotF",(st.hotmApi?st.hotm:"–")+" / "+(st.hotf!=null?st.hotf:"–"))}${stat("Slayer",slayerShort(st))}${stat("Fishing",lv(st,"FISHING"))}
+      </div>`:`<div class="empty">Noch kein Profil geladen. API-Key eintragen und „Profil laden“ drücken. Bis dahin zeigen die Reiter alle Rezepte und Methoden ohne Abgleich.</div>`;
     return `<article class="pcard">
       <div class="phead"><div class="avatar" aria-hidden="true">${esc(p.name[0])}</div><div style="min-width:0"><div class="pname">${esc(p.name)}</div><div class="iid">${p.uuid}</div></div></div>
       <div class="prow">
@@ -566,14 +566,6 @@ function renderPlayers(){
       </div>
       ${p.msg?`<div class="pmsg ${p.msgType}">${esc(p.msg)}</div>`:""}
       ${stats}
-      <details class="paste" ${p.openPaste?"open":""} data-pastebox="${i}">
-        <summary>Profil-JSON einfügen (wenn Live gesperrt ist)</summary>
-        <div class="pastebox">
-          <span class="small muted">${link?`Öffne <a href="${esc(link)}" target="_blank" rel="noopener">die Profil-API für ${esc(p.name)}</a>, alles kopieren und hier einfügen. Der Link enthält deinen Key, also nicht weitergeben.${p.profiles?` Danach genauso <a href="${esc(`https://api.hypixel.net/v2/skyblock/museum?profile=${p.profiles[p.sel].id}&key=${encodeURIComponent(p.key)}`)}" target="_blank" rel="noopener">die Museum-API</a> einfügen.`:""}`:`Erst oben den API-Key eintragen, dann erscheint hier der Link zur Profil-API.`}</span>
-          <textarea id="paste${i}" placeholder='{"success":true,"profiles":[…]}'></textarea>
-          <div><button class="btn" type="button" data-paste="${i}">Profil übernehmen</button></div>
-        </div>
-      </details>
     </article>`;
   }).join("");
 }
